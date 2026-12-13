@@ -1,0 +1,58 @@
+# jobpilot configuration. Secrets do NOT go here - they live in .env.
+
+search:
+  # A job must contain at least one of these (title or description) to be kept.
+  keywords: ["web developer", "software developer", "IT support", "digital marketing"]
+  # A job whose TITLE contains any of these is dropped. Description mentions are ignored
+  # (many junior posts say "work with senior engineers"), except phrases containing a digit
+  # such as "10+ years", which are also checked in the description.
+  exclude_keywords: ["senior", "10+ years", "principal"]
+  # A job must match one of these locations. "Remote" also matches "Anywhere"/"Worldwide"/"APAC".
+  locations: ["Davao", "Philippines", "Remote"]
+  # Jobs scoring below this become low_fit and are not tailored.
+  min_fit_score: 70
+  # Maximum number of jobs scored/tailored in one run (controls API cost).
+  max_jobs_per_run: 30
+  # Ignore postings older than this many days (when the source gives a date).
+  max_age_days: 30
+
+sources:
+  remotive: true          # https://remotive.com/api/remote-jobs (public API)
+  weworkremotely: true    # https://weworkremotely.com RSS feeds
+  remoteok: true          # https://remoteok.com/api (public API, requires attribution)
+  email_alerts: false     # job-alert emails in your mailbox via IMAP (see email_alerts below)
+  # Company career pages to check. Each needs a name and url. Disabled when empty.
+  # Only pages whose robots.txt allows fetching are read.
+  career_pages: []
+  #  - name: "Example Co"
+  #    url: "https://example.com/careers"
+  #    link_selector: "a.job-link"   # optional CSS selector for posting links
+
+# Used only when sources.email_alerts is true.
+email_alerts:
+  folders: ["JobAlerts"]   # Gmail labels / IMAP folders holding job-alert emails
+  days_back: 3
+  mark_as_read: false
+
+# Category filters for the job boards (reduces noise and API calls).
+source_options:
+  remotive_categories: ["software-dev", "customer-support", "marketing"]
+  weworkremotely_feeds:
+    - https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss
+    - https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss
+    - https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss
+    - https://weworkremotely.com/categories/remote-customer-support-jobs.rss
+    - https://weworkremotely.com/categories/remote-sales-and-marketing-jobs.rss
+
+applications:
+  daily_cap: 5
+  require_contact_email: true   # jobs without an email go to "manual" status
+
+cv:
+  master_path: data/master_cv.md
+  template: default
+  max_pages: 2
+
+style:
+  cover_letter_tone: "professional, warm, concise"
+  cover_letter_max_words: 250

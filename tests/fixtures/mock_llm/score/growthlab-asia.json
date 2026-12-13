@@ -1,0 +1,8 @@
+{
+  "score": 22,
+  "matched_skills": ["Client communication"],
+  "missing_skills": ["Google Ads", "Meta Ads", "Google Analytics 4", "Looker Studio", "A/B testing", "Klaviyo", "Performance marketing experience", "Google Ads certification"],
+  "red_flags": [],
+  "reasoning": "The role needs three years of paid-advertising experience and a Google Ads certification. The CV is web development and IT support with no marketing campaign work, so this is a poor fit.",
+  "recommendation": "skip"
+}

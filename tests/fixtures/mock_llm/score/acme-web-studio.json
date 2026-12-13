@@ -1,0 +1,8 @@
+{
+  "score": 84,
+  "matched_skills": ["WordPress", "JavaScript", "HTML", "CSS", "Git", "React", "PHP", "English communication"],
+  "missing_skills": ["TypeScript", "SEO"],
+  "red_flags": [],
+  "reasoning": "Three years building WordPress sites and custom JavaScript match the core of this role, and Git, React and PHP cover the extras. TypeScript and SEO are not shown in the CV, which keeps the score below the top band.",
+  "recommendation": "apply"
+}

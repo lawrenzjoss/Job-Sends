@@ -1,0 +1,9 @@
+{
+  "source": "fixture",
+  "url": "https://example.com/jobs/acme-junior-web-developer",
+  "company": "Acme Web Studio",
+  "title": "Junior Web Developer (Remote)",
+  "location": "Remote - Philippines",
+  "posted_at": "2026-12-10",
+  "description": "Acme Web Studio is hiring a Junior Web Developer to join our remote team serving clients across Asia.\n\nWhat you'll do:\n- Build and maintain WordPress websites for small business clients\n- Write JavaScript for interactive features and forms\n- Improve site speed and SEO basics\n- Use Git for version control\n\nRequirements:\n- 2+ years of web development experience\n- Strong HTML, CSS and JavaScript\n- WordPress experience\n- Good English communication\n\nNice to have: React, PHP, TypeScript.\n\nTo apply, send your CV and a short cover letter to Jamie Reyes at careers@acmewebstudio.example.com."
+}
