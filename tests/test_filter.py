@@ -74,3 +74,11 @@ def test_age_limit():
 
 def test_fixture_jobs_pass(sample_jobs):
     assert all(check(j) for j in sample_jobs)
+
+
+def test_title_only_keywords():
+    cfg = SearchConfig(keywords=["virtual assistant"], title_only_keywords=["salesforce", "excel"],
+                       exclude_keywords=[], locations=["Remote"])
+    assert prefilter(job(title="Salesforce Admin Assistant"), cfg, today=TODAY).keep
+    sales = job(title="Account Executive", description="Use Salesforce daily. Salesforce and Excel skills.")
+    assert not prefilter(sales, cfg, today=TODAY).keep

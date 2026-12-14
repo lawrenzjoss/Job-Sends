@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dash">
+  <div class="stack">
+    <section class="card">
+      <h1>Find jobs and tailor your CV</h1>
+      <p class="muted">The agent searches the job sites, scores each posting against your master CV, and writes a
+        tailored CV and cover letter for every good fit. Each one waits for you on the <b>Review</b> page.
+        Nothing is sent until you approve it.</p>
+      {% if not cv_ready %}
+        <div class="flash error">Your master CV (data/master_cv.md) is missing or still has &lt;placeholders&gt;. Fill it in first.</div>
+      {% endif %}
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <form method="post" action="{{ url_for('agent_start') }}" class="inline">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button class="btn primary big" id="start-btn" {{ 'disabled' if agent.running or not cv_ready }}>Start search</button>
+        </form>
+        <form method="post" action="{{ url_for('agent_stop') }}" class="inline">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button class="btn danger" id="stop-btn" {{ '' if agent.running else 'disabled' }}>Stop</button>
+        </form>
+        <span class="muted" id="stage">{{ agent.stage if agent.stage != 'idle' else 'Not started yet.' }}</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="c-kept">{{ agent.counts.kept }}</b><span>new jobs matching your search</span></div>
+        <div class="stat"><b id="c-scored">{{ agent.counts.scored }}</b><span>scored</span></div>
+        <div class="stat"><b id="c-good_fit">{{ agent.counts.good_fit }}</b><span>good fits</span></div>
+        <div class="stat"><b id="c-tailored">{{ agent.counts.tailored }}</b><span>CVs ready to review</span></div>
+      </div>
+      <div class="flash error" id="agent-error" style="{{ '' if agent.error else 'display:none' }}">{{ agent.error or '' }}</div>
+      <div class="cta" id="cta" style="{{ '' if pending_count else 'display:none' }}">
+        <span><b id="cta-count">{{ pending_count }}</b> tailored application(s) waiting for your decision.</span>
+        <a class="btn good" href="{{ url_for('review_next') }}">Review now →</a>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Activity</h2>
+      <div class="log" id="log">{% for l in agent.log %}{{ l }}
+{% endfor %}</div>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <h2>Search settings</h2>
+      <dl class="kv">
+        <dt>Roles</dt><dd>{{ (cfg.search.keywords + cfg.search.title_only_keywords) | join(', ') }}</dd>
+        <dt>Locations</dt><dd>{{ cfg.search.locations | join(', ') }}</dd>
+        <dt>Minimum fit</dt><dd>{{ cfg.search.min_fit_score }}/100</dd>
+        <dt>Jobs per run</dt><dd>up to {{ cfg.search.max_jobs_per_run }} scored</dd>
+        <dt>Sites</dt><dd>{% set s = cfg.sources %}{{ [('Remotive', s.remotive), ('We Work Remotely', s.weworkremotely), ('Remote OK', s.remoteok), ('Job-alert emails', s.email_alerts), ('Career pages', s.career_pages|length > 0)] | selectattr(1) | map(attribute=0) | join(', ') }}</dd>
+        <dt>Claude model</dt><dd>{{ model }}</dd>
+        <dt>Daily send cap</dt><dd>{{ cfg.applications.daily_cap }}</dd>
+      </dl>
+      <p class="muted small">Change these in config.yaml and .env, then restart the website.</p>
+    </section>
+    <section class="card small">
+      <h2>Mode: {{ mode }}</h2>
+      {% if mode == 'MOCK' %}<p>Sample jobs, a sample CV and a fake Claude. Free, and nothing is sent. Good for trying the flow.</p>
+      {% elif mode == 'DRY RUN' %}<p>Real jobs and real Claude, but approving <b>never emails anyone</b>. An email preview is saved instead. Set DRY_RUN=false in .env when you're ready.</p>
+      {% else %}<p><b>Live:</b> approving a job that has an email address sends your application to the employer right away (max {{ cfg.applications.daily_cap }} a day).</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const logEl = document.getElementById("log");
+  logEl.scrollTop = logEl.scrollHeight;
+  function update(s) {
+    for (const k of ["kept", "scored", "good_fit", "tailored"]) document.getElementById("c-" + k).textContent = s.counts[k];
+    document.getElementById("stage").textContent = s.stage === "idle" ? "Not started yet." : s.stage;
+    document.getElementById("start-btn").disabled = s.running || {{ 'false' if cv_ready else 'true' }};
+    document.getElementById("stop-btn").disabled = !s.running;
+    const err = document.getElementById("agent-error");
+    err.style.display = s.error ? "" : "none"; err.textContent = s.error || "";
+    document.getElementById("cta").style.display = s.pending ? "" : "none";
+    document.getElementById("cta-count").textContent = s.pending;
+    const atBottom = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 20;
+    logEl.textContent = s.log.join("\n");
+    if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+  }
+  setInterval(() => jpPoll(update), 2000);
+</script>
+{% endblock %}

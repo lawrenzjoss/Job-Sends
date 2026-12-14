@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}History - jobpilot{% endblock %}
+{% block body %}
+<h1>History</h1>
+{% if not groups %}<div class="card empty"><p class="muted">No jobs yet. Start a search first.</p></div>{% endif %}
+{% for label, jobs in groups %}
+<section class="card" style="margin-bottom:16px">
+  <h2>{{ label }} <span class="muted small">({{ jobs|length }})</span></h2>
+  <table class="jobs">
+    <tr><th style="width:56px">Fit</th><th>Job</th><th>Company</th><th>Location</th><th></th></tr>
+    {% for j in jobs[:200] %}
+    <tr>
+      <td>{{ j.fit_score if j.fit_score is not none else '–' }}</td>
+      <td>{% if j.output_dir %}<a href="{{ url_for('review', job_id=j.id) }}">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</td>
+      <td>{{ j.company }}</td>
+      <td class="muted">{{ j.location }}</td>
+      <td style="text-align:right; white-space:nowrap">
+        <a href="{{ j.url | safe_url }}" target="_blank" rel="noopener noreferrer">Posting ↗</a>
+        {% if j.status.value == 'manual' %}
+          <form method="post" action="{{ url_for('mark_applied', job_id=j.id) }}" class="inline">
+            <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="back" value="history">
+            <button class="btn" style="padding:3px 10px; margin-left:8px">I applied</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

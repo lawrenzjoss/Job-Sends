@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}jobpilot{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="brand" href="{{ url_for('index') }}">jobpilot</a>
+  <nav class="nav">
+    <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Search</a>
+    <a href="{{ url_for('review_next') }}" class="{{ 'on' if request.endpoint in ('review_next', 'review') }}">Review{% if pending_count %}<span class="count" id="nav-pending">{{ pending_count }}</span>{% endif %}</a>
+    <a href="{{ url_for('history') }}" class="{{ 'on' if request.endpoint == 'history' }}">History</a>
+  </nav>
+  <span class="agent-pill"><span class="dot {{ 'on' if agent.running }}" id="agent-dot"></span><span id="agent-pill-text">{{ 'Agent running' if agent.running else 'Agent idle' }}</span></span>
+  <span class="mode mode-{{ mode }}" title="{% if mode == 'LIVE' %}Approving a job emails the employer.{% elif mode == 'DRY RUN' %}DRY_RUN=true: approving never emails anyone.{% else %}Mock mode: sample jobs and a sample CV, nothing is sent.{% endif %}">{{ mode }}</span>
+</div></div>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+<script>
+  // Keep the header's agent indicator and review count live on every page.
+  async function jpPoll(onUpdate) {
+    try {
+      const r = await fetch("{{ url_for('api_status') }}", {cache: "no-store"});
+      const s = await r.json();
+      document.getElementById("agent-dot").classList.toggle("on", s.running);
+      document.getElementById("agent-pill-text").textContent = s.running ? "Agent running" : "Agent idle";
+      if (onUpdate) onUpdate(s);
+      return s;
+    } catch (e) { return null; }
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

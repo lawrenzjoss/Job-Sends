@@ -145,6 +145,12 @@ def cmd_status(ctx: Context, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_web(ctx: Context, args: argparse.Namespace) -> int:
+    from .web.app import serve
+    serve(ctx.settings, port=args.port, open_browser=not args.no_browser)
+    return 0
+
+
 # ---------------------------------------------------------------- parser
 
 def build_parser() -> argparse.ArgumentParser:
@@ -190,6 +196,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("run-all", cmd_run_all, "fetch, score, tailor and request approvals in one go")
     sp.add_argument("--send", action="store_true",
                     help="first email jobs you have ALREADY approved (still DRY_RUN- and cap-limited)")
+    sp = add("web", cmd_web, "open the review website on this computer (http://127.0.0.1:8765)")
+    sp.add_argument("--port", type=int, default=8765)
+    sp.add_argument("--no-browser", action="store_true", help="don't open the browser automatically")
     sp = add("report", cmd_report, "summary report")
     sp.add_argument("--csv", help="also export all jobs to this CSV file")
     sp = add("export", cmd_export, "export all jobs to CSV")

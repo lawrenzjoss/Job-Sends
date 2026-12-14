@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card empty">
+  {% if agent.running %}
+    <h1>The agent is still looking…</h1>
+    <p class="muted" id="stage">{{ agent.stage }}</p>
+    <p class="muted">The next tailored CV will open here by itself as soon as it's ready.</p>
+  {% else %}
+    <h1>Nothing to review</h1>
+    <p class="muted">Every tailored application has a decision. Start a new search to find more.</p>
+    <a class="btn primary" href="{{ url_for('index') }}">Go to Search</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  setInterval(() => jpPoll(s => {
+    if (s.pending) location.reload();
+    const st = document.getElementById("stage"); if (st) st.textContent = s.stage;
+    if (!s.running && st) location.reload();
+  }), 2000);
+</script>
+{% endblock %}

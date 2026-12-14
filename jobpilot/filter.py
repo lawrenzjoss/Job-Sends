@@ -49,13 +49,16 @@ def _count(text: str, phrase: str) -> int:
     return len(re.findall(rf"(?<![A-Za-z0-9]){re.escape(phrase.lower())}(?![A-Za-z0-9])", text.lower()))
 
 
-def keyword_match(job: Job, keywords: list[str]) -> str | None:
+def keyword_match(job: Job, keywords: list[str], title_only: list[str] | None = None) -> str | None:
     """A keyword counts if it is in the title, or appears at least twice in the description.
 
     One passing mention ("work with our digital marketing team") is not enough to be relevant.
     """
     for kw in keywords:
         if _contains(job.title, kw) or _count(job.description, kw) >= 2:
+            return kw
+    for kw in title_only or []:
+        if _contains(job.title, kw):
             return kw
     return None
 
@@ -69,7 +72,7 @@ def prefilter(job: Job, cfg: SearchConfig, today: date | None = None) -> FilterR
                 re.search(r"\d", kw) and _contains(job.description, kw)):
             return FilterResult(False, f"excluded keyword: {kw}")
 
-    if cfg.keywords and not keyword_match(job, cfg.keywords):
+    if (cfg.keywords or cfg.title_only_keywords) and not keyword_match(job, cfg.keywords, cfg.title_only_keywords):
         return FilterResult(False, "no search keyword matched")
 
     ok, why = location_ok(job, cfg.locations)

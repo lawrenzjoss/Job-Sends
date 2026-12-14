@@ -67,6 +67,11 @@ _OBFUSCATED_RE = re.compile(
 _BAD_LOCAL = re.compile(
     r"^(no-?reply|do-?not-?reply|notifications?|mailer-daemon|privacy|unsubscribe|abuse|security|"
     r"securityreporting|legal|press|media|billing|accessibility|dpo|gdpr|compliance|sales|support)", re.I)
+# Words that mark a non-application address wherever they appear in the local part,
+# e.g. reasonableaccommodations@, accessibleinterviewing@, talentdata.privacy@.
+_BAD_LOCAL_ANYWHERE = re.compile(
+    r"(accommodat|accessib|privacy|disabilit|gdpr|unsubscribe|no-?reply|donotreply|\beeo|"
+    r"interviewing)", re.I)
 _BAD_TLD = re.compile(r"\.(png|jpe?g|gif|svg|webp)$", re.I)
 _APPLY_HINT = re.compile(r"\b(apply|applying|applications?|send|submit|email|e-mail|cv|resume|résumé|"
                          r"cover letter|portfolio|interested candidates?)\b", re.I)
@@ -89,7 +94,7 @@ def extract_contact_email(text: str) -> str | None:
         candidates.append((m.start(), m.group(0).rstrip(".")))
     for pos, email in sorted(candidates):
         local = email.split("@")[0]
-        if _BAD_LOCAL.match(local) or _BAD_TLD.search(email):
+        if _BAD_LOCAL.match(local) or _BAD_LOCAL_ANYWHERE.search(local) or _BAD_TLD.search(email):
             continue
         window = text[max(0, pos - 150): pos + len(email) + 60]
         if _APPLY_HINT.search(window.replace(email, " ")):

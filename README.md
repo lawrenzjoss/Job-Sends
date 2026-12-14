@@ -63,14 +63,22 @@ Button taps are read when you run `python -m jobpilot bot` (or `bot --minutes -1
 
 If Telegram is not configured (or fails), jobpilot emails you a summary with the files attached, and you approve in the terminal. If email is not configured either, the summary is printed to the console.
 
-### Job-alert emails (optional)
+### Job-alert emails (recommended: jobs from your own job-site accounts)
 
-1. Subscribe to alerts on job sites (JobStreet, Indeed, Kalibrr, OnlineJobs.ph...).
-2. In Gmail, create a filter that applies the label `JobAlerts` to those emails.
-3. Enable IMAP in Gmail settings, and set `IMAP_USER` / `IMAP_PASSWORD` in `.env` (an App Password works here too).
+jobpilot never logs into job sites. You log in yourself, save searches, and the sites email you new jobs. jobpilot reads those emails. Each site sees only you, so there's no bot activity on your accounts.
+
+1. **Save searches with email alerts**, logged in as you. Use one search per role group, e.g. "virtual assistant", "data entry", "social media", "customer support", "web developer", with location Davao / Philippines / Remote.
+   - **JobStreet**: search, then *Save search* and turn email alerts on (daily).
+   - **Indeed PH**: search, then *Get new jobs for this search by email*.
+   - **Kalibrr**, **OnlineJobs.ph**: turn on their job-alert / saved-search emails in your account settings.
+   - **LinkedIn**: alerts are fine for you to read, but jobpilot skips linkedin.com links by design (your "no LinkedIn automation" rule). Apply to those in LinkedIn directly.
+2. **In Gmail**, create a filter: *From* contains `jobstreet OR indeed OR kalibrr OR onlinejobs`, then *Apply the label* `JobAlerts` (and *Skip the Inbox* if you like).
+3. In Gmail settings, make sure IMAP is on. In `.env`, set `IMAP_USER` (your Gmail) and `IMAP_PASSWORD` (a Gmail App Password; the same one as for sending works).
 4. Set `sources.email_alerts: true` in `config.yaml`.
 
-The mailbox is opened read-only. Links to linkedin.com in alert emails are skipped.
+The mailbox is opened read-only, and only the last `email_alerts.days_back` days are read. Alert formats differ by site and change over time. If a site's jobs don't show up after a search, run `python -m jobpilot fetch --source email_alerts -v` and check the log.
+
+**Applying on a site:** most of these jobs are applied to on the site itself. On the review page, *Approve* -> *Open application page* opens the job in your normal browser, where you're logged in. Upload the tailored CV PDF (download link at the top of the CV panel). If the form has a cover-letter box, use *Copy cover letter* to paste it. Then press *I applied*.
 
 ---
 
@@ -87,6 +95,24 @@ The mailbox is opened read-only. Links to linkedin.com in alert emails are skipp
 A filled-in example is in `tests/fixtures/sample_master_cv.md` (a fictional person).
 
 ---
+
+## Review website
+
+```powershell
+.\.venv\Scripts\python.exe -m jobpilot web          # real jobs (DRY_RUN from .env applies)
+.\.venv\Scripts\python.exe -m jobpilot web --mock   # sample data, fake Claude, free: try the flow
+```
+
+This opens http://127.0.0.1:8765 in your browser. The site runs only on your computer and is not reachable from other devices.
+
+1. **Search**: press *Start search*. The agent fetches jobs, scores them one at a time, and writes a tailored CV and cover letter for each good fit. The activity log and counters update live. *Stop* finishes the current job and stops.
+2. **Review**: as soon as the first CV is ready, *Review* shows the best fit. The job listing (fit score, matched and missing skills, red flags, full description) is on the left. Your tailored CV, cover letter and the exact PDF are on the right.
+   - **Approve & apply**: if the posting has an email address, your CV and cover letter PDFs are emailed to it right away. DRY_RUN, the daily cap and never-apply-twice still apply, and in DRY_RUN only a preview is saved. If the posting has no email, the page keeps your files ready with an *Open application page* button. Apply there, then press *I applied*.
+   - **Skip** marks the job rejected. **Decide later** moves it to the back of the queue.
+   - Then the next job is shown, until the queue is empty. If the agent is still searching, the page waits and opens the next CV by itself.
+3. **History**: everything by status. It shows the apply-yourself list (with *I applied*), approved, sent, skipped and low-fit jobs.
+
+Every form on the site carries a secret token, and the site only answers requests addressed to 127.0.0.1/localhost, so other web pages can't press its buttons. Jobs tailored by the scheduled `run-all` also show up in *Review* if they have an email address. Jobs without one go straight to *History > Apply yourself*.
 
 ## Commands
 
@@ -105,6 +131,7 @@ Every command accepts `--mock` (offline: fixture jobs, sample CV, mocked Claude,
 | `python -m jobpilot send [--job-id 12]` | Email approved applications (respects DRY_RUN and the daily cap). |
 | `python -m jobpilot send --job-id 12 --test-to you@gmail.com` | Send that application to yourself only, marked `[TEST]`. Nothing is recorded. |
 | `python -m jobpilot run-all [--send]` | Telegram taps -> (with `--send`: email jobs you already approved) -> fetch -> score -> tailor -> approval requests. |
+| `python -m jobpilot web [--port 8765] [--no-browser]` | Open the review website (see above). |
 | `python -m jobpilot report [--csv jobs.csv]` | Counts by status, sent this week, pending, manual-apply list, top missing skills, Claude cost. |
 | `python -m jobpilot export jobs.csv` | All jobs to CSV (opens cleanly in Excel). |
 | `python -m jobpilot list [--status manual pending_approval] [--limit 20]` | List jobs. |
@@ -181,6 +208,8 @@ Each scored job is 1 Claude call; each tailored job is 2 more (CV + cover letter
 - **Validator limits:** it checks skills, employers, titles, dates, certifications, projects, numbers (including spelled-out numbers like "five"), a vocabulary of ~250 tools/certifications (`jobpilot/vocab.py`), organization names after "at"/"joined", and that each bullet is mostly made of words from your CV. It can't judge every subtle exaggeration, so read the output before approving. If it's too strict for a legitimate rewording, the job fails with the reason in `notes` and you can re-run `tailor --job-id <id>`.
 - **Education** and contact details are copied verbatim from the master CV; the model doesn't rewrite them.
 - **Daily cap** counts emails sent since midnight in `TIMEZONE` (default Asia/Manila).
+- **Prefilter, tool names:** `search.title_only_keywords` (Salesforce, Excel, Canva, WordPress, CRM...) only count when they're in the job title. Sales jobs mention Salesforce constantly, and that isn't a Salesforce job.
+- **PDFs on Windows** are made by a private, hidden copy of Word, so a Word document you have open is never touched.
 - **--mock** uses its own database (`data/jobpilot.mock.db`) and output folder (`output/_mock/`), so it never mixes with real data.
 
 ## Troubleshooting
@@ -207,4 +236,4 @@ Logs: `logs/jobpilot.log` (rotating, detailed) and `logs/scheduled.log` (schedul
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-86 offline tests cover de-duplication, the prefilter, pydantic validation and retry, the no-fabrication validator (including outputs that must fail), approval, Telegram callbacks, the daily cap, DRY_RUN blocking sends, never-twice, and a full `--mock` pipeline run.
+98 offline tests cover de-duplication, the prefilter, pydantic validation and retry, the no-fabrication validator (including outputs that must fail), approval, Telegram callbacks, the daily cap, DRY_RUN blocking sends, never-twice, a full `--mock` pipeline run, and the review website (approve/skip flow, token and host checks, file access).

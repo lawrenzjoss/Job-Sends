@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -139,19 +140,47 @@ def _soffice() -> str | None:
     return None
 
 
+def _word_to_pdf_windows(docx_paths: list[Path]) -> None:
+    """Convert with a private, hidden Word instance (DispatchEx), so a Word window you have
+    open is never touched. COM is initialised per call because the website runs this in a
+    background thread."""
+    import pythoncom
+    import win32com.client
+
+    pythoncom.CoInitialize()
+    word = None
+    try:
+        word = win32com.client.DispatchEx("Word.Application")
+        word.Visible = False
+        word.DisplayAlerts = 0
+        for d in docx_paths:
+            doc = word.Documents.Open(str(d.resolve()), ReadOnly=True, AddToRecentFiles=False, Visible=False)
+            try:
+                doc.SaveAs2(str(d.with_suffix(".pdf").resolve()), FileFormat=17)   # 17 = PDF
+            finally:
+                doc.Close(SaveChanges=0)
+    finally:
+        if word is not None:
+            word.Quit(SaveChanges=0)
+        pythoncom.CoUninitialize()
+
+
 def convert_to_pdf(docx_paths: list[Path]) -> tuple[list[Path], str | None]:
     """Convert .docx files to PDF next to them. Returns (pdfs, problem message or None)."""
     pdfs: list[Path] = []
     try:
-        from docx2pdf import convert   # uses Microsoft Word on Windows/macOS
-        with contextlib.redirect_stderr(io.StringIO()):   # hide docx2pdf's progress bars
-            for d in docx_paths:
-                convert(str(d), str(d.with_suffix(".pdf")))
+        if sys.platform == "win32":
+            _word_to_pdf_windows(docx_paths)
+        else:
+            from docx2pdf import convert   # uses Microsoft Word on macOS
+            with contextlib.redirect_stderr(io.StringIO()):   # hide docx2pdf's progress bars
+                for d in docx_paths:
+                    convert(str(d), str(d.with_suffix(".pdf")))
         pdfs = [d.with_suffix(".pdf") for d in docx_paths if d.with_suffix(".pdf").exists()]
         if len(pdfs) == len(docx_paths):
             return pdfs, None
     except Exception as e:  # Word missing, COM error, not on Windows/macOS...
-        logger.debug("docx2pdf failed: {}", e)
+        logger.debug("Word PDF conversion failed: {}", e)
 
     office = _soffice()
     if office:

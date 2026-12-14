@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Review: {{ job.title }} - jobpilot{% endblock %}
+{% block body %}
+{% set score = job.fit_score or 0 %}
+<div class="rv-head">
+  <div class="score {{ 'low' if score < 50 else ('mid' if score < 70 else '') }}" title="Fit score">{{ job.fit_score if job.fit_score is not none else '–' }}</div>
+  <div class="grow">
+    <h1>{{ job.title }}</h1>
+    <div class="muted">{{ job.company }} · {{ job.location or 'location not stated' }}
+      {% if position %} · <b>{{ position[0] }} of {{ position[1] }}</b> waiting{% endif %}
+      · status: {{ job.status.value.replace('_', ' ') }}</div>
+  </div>
+  <a class="btn" href="{{ job.url | safe_url }}" target="_blank" rel="noopener noreferrer">Open original posting ↗</a>
+</div>
+
+<div class="split">
+  <!-- LEFT: the job -->
+  <section class="panel">
+    <header><h2>Job listing</h2></header>
+    <div class="body">
+      <div class="meta">
+        <span>Source: {{ job.source }}</span>
+        {% if job.posted_at %}<span>Posted: {{ job.posted_at[:10] }}</span>{% endif %}
+        <span>{{ 'Apply by email: ' ~ job.contact_email if job.contact_email else 'No email in posting: apply on their site' }}</span>
+      </div>
+      {% if job.fit_reasoning or row.matched_skills or row.missing_skills %}
+      <div class="fitbox">
+        {% if job.fit_reasoning %}<div><b>Why it fits:</b> {{ job.fit_reasoning }}</div>{% endif %}
+        {% if row.matched_skills %}<div class="small muted" style="margin-top:6px">You have</div>
+          <div class="chips">{% for s in row.matched_skills %}<span class="chip">{{ s }}</span>{% endfor %}</div>{% endif %}
+        {% if row.missing_skills %}<div class="small muted">They want, not in your CV (not claimed)</div>
+          <div class="chips">{% for s in row.missing_skills %}<span class="chip miss">{{ s }}</span>{% endfor %}</div>{% endif %}
+        {% if row.red_flags %}<div class="small muted">Watch out</div>
+          <div class="chips">{% for s in row.red_flags %}<span class="chip flag">{{ s }}</span>{% endfor %}</div>{% endif %}
+      </div>
+      {% endif %}
+      <h3>Job description</h3>
+      <div class="desc">{{ job.description or 'No description provided.' }}</div>
+    </div>
+  </section>
+
+  <!-- RIGHT: the tailored application -->
+  <section class="panel">
+    <header>
+      <div class="tabs">
+        <button class="tab on" data-tab="cv" type="button">Tailored CV</button>
+        <button class="tab" data-tab="letter" type="button">Cover letter</button>
+        {% if files['cv.pdf'] %}<button class="tab" data-tab="pdf" type="button">PDF (exact file)</button>{% endif %}
+      </div>
+      <div class="links">
+        {% if files['cv.pdf'] %}<a href="{{ url_for('job_file', job_id=job.id, name='cv.pdf', download=1) }}">CV PDF</a>{% endif %}
+        {% if files['cv.docx'] %}<a href="{{ url_for('job_file', job_id=job.id, name='cv.docx', download=1) }}">CV Word</a>{% endif %}
+        {% if files['cover_letter.pdf'] %}<a href="{{ url_for('job_file', job_id=job.id, name='cover_letter.pdf', download=1) }}">Letter PDF</a>{% endif %}
+        {% if files['cover_letter.docx'] %}<a href="{{ url_for('job_file', job_id=job.id, name='cover_letter.docx', download=1) }}">Letter Word</a>{% endif %}
+        {% if data %}<a href="#" id="copy-letter" title="Copy the cover letter as plain text, to paste into an application form">Copy cover letter</a>{% endif %}
+        {% if files['email_preview.txt'] %}<a href="{{ url_for('job_file', job_id=job.id, name='email_preview.txt') }}" target="_blank">Email preview</a>{% endif %}
+      </div>
+    </header>
+    {% if not data %}
+      <div class="body"><p class="muted">No tailored CV for this job yet.</p></div>
+    {% else %}
+    {% set t = data.tailored_cv %}{% set L = data.cover_letter %}
+    <div class="tabpane on" data-pane="cv">
+        <div class="body paper">
+          <h1>{{ cv.name }}</h1><div class="contact">{{ contact_line }}</div>
+          <h3>Summary</h3><p>{{ t.summary }}</p>
+          <h3>Skills</h3><p>{{ t.skills | join(', ') }}</p>
+          {% if t.experience %}<h3>Experience</h3>
+            {% for e in t.experience %}
+              <div class="entry">{{ e.title }}, {{ e.company }} <span>{{ [e.dates, e.location] | select | join(' | ') }}</span></div>
+              <ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+            {% endfor %}{% endif %}
+          {% if t.projects %}<h3>Projects</h3>
+            {% for p in t.projects %}<div class="entry">{{ p.name }}</div>
+              <ul>{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endfor %}{% endif %}
+          {% if cv.education %}<h3>Education</h3>
+            {% for e in cv.education %}<div class="entry">{{ e.fields[0] }} <span>{{ e.fields[1:] | select | join(' | ') }}</span></div>
+              <ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endfor %}{% endif %}
+          {% if t.certifications %}<h3>Certifications</h3><ul>{% for c in t.certifications %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+          {% if t.achievements %}<h3>Achievements</h3><ul>{% for a in t.achievements %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+    </div>
+    <div class="tabpane" data-pane="letter">
+        <div class="body paper">
+          <h1>{{ cv.name }}</h1><div class="contact">{{ contact_line }}</div><br>
+          <p>{{ job.company }}</p><p>{{ L.salutation }}</p>
+          {% for para in L.paragraphs %}<p>{{ para }}</p>{% endfor %}
+          <p>{{ L.sign_off }}<br>{{ cv.name }}</p>
+        </div>
+    </div>
+    {% if files['cv.pdf'] %}
+    <div class="tabpane" data-pane="pdf">
+      <iframe data-src="{{ url_for('job_file', job_id=job.id, name='cv.pdf') }}#view=FitH" title="CV PDF"></iframe>
+    </div>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<!-- decision bar -->
+<div class="actions">
+  {% if reviewable %}
+    <div class="where">
+      {% if manual %}No email in this posting. Approving marks it ready, then you apply on their site with these files.
+      {% elif dry_run %}Approve would email <b>{{ job.contact_email }}</b>, but <b>{{ mode }}</b> is on, so nothing is sent.
+      {% elif not smtp_ready %}Approve would email <b>{{ job.contact_email }}</b>, but Gmail isn't set up in .env yet.
+      {% else %}Approve <b>emails your CV and cover letter to {{ job.contact_email }}</b> now.{% endif %}
+      {% if not manual and not files['cv.pdf'] %}<br><span style="color:var(--bad)">PDFs are missing, and applications are only
+        emailed as PDF. Install Microsoft Word or LibreOffice, then re-tailor this job.</span>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('review_decide', job_id=job.id) }}" class="inline">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button class="btn danger" name="action" value="skip">Skip</button>
+      <button class="btn" name="action" value="later">Decide later</button>
+      <button class="btn good big" name="action" value="approve"
+        {% if not manual and not dry_run %}onclick="return confirm('Email your application to {{ job.contact_email }} now?')"{% endif %}>
+        {{ 'Approve' if manual else 'Approve & apply' }} →</button>
+    </form>
+  {% elif job.status.value == 'manual' %}
+    <div class="where">Apply on their site: download the files above, open the application page, then come back and press <b>I applied</b>.</div>
+    <a class="btn primary" href="{{ job.url | safe_url }}" target="_blank" rel="noopener noreferrer">Open application page ↗</a>
+    <form method="post" action="{{ url_for('mark_applied', job_id=job.id) }}" class="inline">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button class="btn good">I applied ✓</button>
+    </form>
+    <a class="btn" href="{{ url_for('review_next') }}">Next job →</a>
+  {% else %}
+    <div class="where">Status: <b>{{ job.status.value.replace('_', ' ') }}</b>. Nothing to decide here.</div>
+    <a class="btn" href="{{ url_for('review_next') }}">Next job →</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("on", p.dataset.pane === b.dataset.tab));
+    const f = document.querySelector(`.tabpane[data-pane="${b.dataset.tab}"] iframe[data-src]`);
+    if (f && !f.src) f.src = f.dataset.src;     // load the PDF only when asked
+  }));
+  {% if data %}
+  const letterText = {{ ([data.cover_letter.salutation] + data.cover_letter.paragraphs + [data.cover_letter.sign_off ~ "\n" ~ cv.name]) | join("\n\n") | tojson }};
+  document.getElementById("copy-letter").addEventListener("click", async (e) => {
+    e.preventDefault();
+    try { await navigator.clipboard.writeText(letterText); }
+    catch (err) {                                   // older browsers: fall back to a hidden textarea
+      const ta = Object.assign(document.createElement("textarea"), {value: letterText});
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    e.target.textContent = "Copied ✓";
+    setTimeout(() => e.target.textContent = "Copy cover letter", 2000);
+  });
+  {% endif %}
+  setInterval(() => jpPoll(), 4000);
+</script>
+{% endblock %}

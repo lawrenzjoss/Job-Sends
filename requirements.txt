@@ -12,3 +12,4 @@ loguru>=0.7
 rich>=13.7
 pytest>=8.0
 tzdata>=2024.1
+flask>=3.0          # local review website (python -m jobpilot web)

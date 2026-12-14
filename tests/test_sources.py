@@ -177,3 +177,10 @@ def test_mock_fetch_saves_and_dedupes(mock_ctx):
     assert acme.status == JobStatus.FOUND
     s2 = fetch_jobs(mock_ctx)
     assert s2.new == 0 and s2.duplicates == 3
+
+
+def test_accommodation_and_privacy_addresses_are_not_apply_emails():
+    for addr in ["reasonableaccommodations@airbnb.example.com", "accessibleinterviewing@samsara.example.com",
+                 "accommodation@pagerduty.example.com", "talentdata.privacy@braze.example.com"]:
+        assert extract_contact_email(f"To apply or request help, email {addr}.") is None
+    assert extract_contact_email("Send your CV to jobs@acme.example.com") == "jobs@acme.example.com"

@@ -2,11 +2,20 @@
 
 search:
   # A job must contain at least one of these (title or description) to be kept.
-  keywords: ["web developer", "software developer", "IT support", "digital marketing"]
+  keywords: ["virtual assistant", "data entry", "administrative assistant", "executive assistant",
+             "social media", "content moderator", "community manager", "web developer",
+             "software developer", "full stack", "front end", "IT support", "technical support",
+             "data analyst", "project coordinator", "customer support", "customer service",
+             "research assistant", "graphic design", "digital marketing"]
+  # Tool names that only count when they appear in the job TITLE.
+  title_only_keywords: ["wordpress", "excel", "spreadsheet", "salesforce", "crm", "canva"]
   # A job whose TITLE contains any of these is dropped. Description mentions are ignored
   # (many junior posts say "work with senior engineers"), except phrases containing a digit
   # such as "10+ years", which are also checked in the description.
-  exclude_keywords: ["senior", "10+ years", "principal"]
+  exclude_keywords: ["senior", "10+ years", "principal", "director", "head of", "vp",
+                     "account executive", "sales development", "business development representative",
+                     "speaking", "spanish", "french", "german", "japanese", "korean", "swedish",
+                     "telugu", "kannada", "US only"]
   # A job must match one of these locations. "Remote" also matches "Anywhere"/"Worldwide"/"APAC".
   locations: ["Davao", "Philippines", "Remote"]
   # Jobs scoring below this become low_fit and are not tailored.
@@ -36,13 +45,15 @@ email_alerts:
 
 # Category filters for the job boards (reduces noise and API calls).
 source_options:
-  remotive_categories: ["software-dev", "customer-support", "marketing"]
+  remotive_categories: ["software-dev", "customer-support", "marketing", "data", "design", "project-management", "all-others"]
   weworkremotely_feeds:
     - https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss
     - https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss
     - https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss
     - https://weworkremotely.com/categories/remote-customer-support-jobs.rss
     - https://weworkremotely.com/categories/remote-sales-and-marketing-jobs.rss
+    - https://weworkremotely.com/categories/remote-design-jobs.rss
+    - https://weworkremotely.com/categories/all-other-remote-jobs.rss
 
 applications:
   daily_cap: 5

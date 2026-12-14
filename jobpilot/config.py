@@ -16,6 +16,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 class SearchConfig(BaseModel):
     keywords: list[str] = Field(default_factory=lambda: [
         "web developer", "software developer", "IT support", "digital marketing"])
+    # Tool names that only count when they are in the job TITLE (a sales job that mentions
+    # Salesforce twice is not a Salesforce job).
+    title_only_keywords: list[str] = Field(default_factory=list)
     exclude_keywords: list[str] = Field(default_factory=lambda: ["senior", "10+ years", "principal"])
     locations: list[str] = Field(default_factory=lambda: ["Davao", "Philippines", "Remote"])
     min_fit_score: int = 70
